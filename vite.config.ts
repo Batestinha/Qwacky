@@ -27,7 +27,14 @@ const ANDROID_ENTRY = '/src/android/main.tsx'
 const androidApp = () => {
   return {
     name: 'android-app',
-    transformIndexHtml: (html: string) => html.replace('/src/index.tsx', ANDROID_ENTRY),
+    // 'pre': must run before Vite collects the page's module scripts, or the upstream entry is bundled.
+    transformIndexHtml: {
+      order: 'pre' as const,
+      handler: (html: string) => {
+        if (!html.includes('/src/index.tsx')) throw new Error('android build: entry script not found in index.html')
+        return html.replace('/src/index.tsx', ANDROID_ENTRY)
+      }
+    },
     writeBundle: () => {
       const outDir = 'dist_android'
       mkdirSync(`${outDir}/assets/icons`, { recursive: true })
