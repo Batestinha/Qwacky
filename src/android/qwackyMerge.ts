@@ -8,7 +8,7 @@ import { fromBase64, toBase64 } from './fxsync/bytes'
 const COMPRESSED_PREFIX = '__COMPRESSED__'
 const COMPRESSION_THRESHOLD = 4096
 
-const pipe = async (bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> => {
+const pipe = async (bytes: Uint8Array, stream: TransformStream<any, any>): Promise<Uint8Array> => {
   const out = new Blob([bytes.slice().buffer as ArrayBuffer]).stream().pipeThrough(stream)
   return new Uint8Array(await new Response(out).arrayBuffer())
 }
