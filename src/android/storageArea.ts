@@ -40,7 +40,15 @@ export class StorageArea {
     if (quota) Object.assign(this, quota)
   }
 
-  async load(): Promise<void> {
+  private loading: Promise<void> | null = null
+
+  // Loads persisted values once. Every API call waits for it, so callers never see an empty area at startup.
+  load(): Promise<void> {
+    if (!this.loading) this.loading = this.loadFromBackend()
+    return this.loading
+  }
+
+  protected async loadFromBackend(): Promise<void> {
     const keys = (await this.backend.keys()).filter(k => k.startsWith(this.prefix))
     for (const storedKey of keys) {
       const raw = await this.backend.get(storedKey)
@@ -132,13 +140,15 @@ export class StorageArea {
 
   // ---- chrome.storage.StorageArea API ----
 
-  get = (keys?: Keys, callback?: Callback<Record<string, any>>): Promise<Record<string, any>> => {
+  get = async (keys?: Keys, callback?: Callback<Record<string, any>>): Promise<Record<string, any>> => {
+    await this.load()
     const result = this.read(keys)
     callback?.(result)
-    return Promise.resolve(result)
+    return result
   }
 
   set = async (items: Record<string, unknown>, callback?: Callback<void>): Promise<void> => {
+    await this.load()
     this.checkQuota(items)
     const changes = await this.write(items, [])
     await this.afterLocalWrite(changes)
@@ -146,22 +156,25 @@ export class StorageArea {
   }
 
   remove = async (keys: string | string[], callback?: Callback<void>): Promise<void> => {
+    await this.load()
     const changes = await this.write({}, Array.isArray(keys) ? keys : [keys])
     await this.afterLocalWrite(changes)
     callback?.()
   }
 
   clear = async (callback?: Callback<void>): Promise<void> => {
+    await this.load()
     const changes = await this.write({}, Array.from(this.data.keys()))
     await this.afterLocalWrite(changes)
     callback?.()
   }
 
-  getBytesInUse = (keys?: string | string[] | null, callback?: Callback<number>): Promise<number> => {
+  getBytesInUse = async (keys?: string | string[] | null, callback?: Callback<number>): Promise<number> => {
+    await this.load()
     const names = keys === null || keys === undefined ? null : Array.isArray(keys) ? keys : [keys]
     const bytes = this.bytesOf(this.data, names)
     callback?.(bytes)
-    return Promise.resolve(bytes)
+    return bytes
   }
 }
 
@@ -173,8 +186,8 @@ export class SyncStorageArea extends StorageArea {
 
   private static DIRTY_KEY = '__dirty__'
 
-  async load(): Promise<void> {
-    await super.load()
+  protected async loadFromBackend(): Promise<void> {
+    await super.loadFromBackend()
     const raw = this.data.get(SyncStorageArea.DIRTY_KEY)
     this.data.delete(SyncStorageArea.DIRTY_KEY)
     if (raw && typeof raw === 'object') {
@@ -212,6 +225,7 @@ export class SyncStorageArea extends StorageArea {
   }
 
   async applyRemote(changes: ChangeMap, generation: number): Promise<void> {
+    await this.load()
     const sets: Record<string, unknown> = {}
     const removals: string[] = []
     for (const [key, change] of Object.entries(changes)) {

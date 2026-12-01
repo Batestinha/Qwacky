@@ -1,8 +1,7 @@
-import { bootAndroid } from './boot'
+// Android entry. Import order matters: installChrome defines `chrome` before any upstream module loads.
+import './installChrome'
+import './appBackground'
+import { startFirefoxSync } from './boot'
+import '../index'
 
-bootAndroid()
-  .then(() => import('../index'))
-  .catch(error => {
-    console.error('Qwacky failed to start', error)
-    document.body.textContent = `Qwacky failed to start: ${error instanceof Error ? error.message : String(error)}`
-  })
+startFirefoxSync().catch(error => console.error('Firefox Sync failed to start', error))
