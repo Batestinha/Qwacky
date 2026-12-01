@@ -632,7 +632,7 @@ export const Settings = ({ onBack }: SettingsProps) => {
         <SectionHeader>
           <h2><MdSecurity size={20} style={{ marginRight: '8px' }} />Permissions & features</h2>
         </SectionHeader>
-        {ALL_PERMISSIONS.map(permission => (
+        {ALL_PERMISSIONS.filter(permission => !(isAndroidApp && permission === 'contextMenuFeatures')).map(permission => (
           <PermissionToggle
             key={permission}
             name={PERMISSIONS[permission].name}
