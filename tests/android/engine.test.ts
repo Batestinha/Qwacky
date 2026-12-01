@@ -49,7 +49,12 @@ class FakeServer implements StorageTransport {
 
   async ourData(): Promise<Record<string, unknown> | null> {
     for (const bso of this.records.values()) {
-      const clear = await decryptBso(bso, keys.default)
+      let clear: any
+      try {
+        clear = await decryptBso(bso, keys.default)
+      } catch {
+        continue
+      }
       if (clear.extId === EXT) return JSON.parse(clear.data)
     }
     return null
