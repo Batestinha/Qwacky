@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// Version comes from package.json (same as the extensions).
+def qwackyVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version as String
+def qwackyVersionParts = qwackyVersion.tokenize('.').collect { it as int } + [0, 0, 0]
+def qwackyVersionCode = qwackyVersionParts[0] * 10000 + qwackyVersionParts[1] * 100 + qwackyVersionParts[2]
+
+// One signing key for every build type, so a new build installs over the previous one without losing data.
+// CI passes it in through environment variables (see .github/workflows/android.yml).
+def qwackyKeystore = System.getenv('QWACKY_KEYSTORE')
+
 android {
     namespace = "io.github.batestinha.qwacky"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +16,8 @@ android {
         applicationId "io.github.batestinha.qwacky"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode qwackyVersionCode
+        versionName "${qwackyVersion}-android"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +25,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        qwacky {
+            if (qwackyKeystore) {
+                storeFile file(qwackyKeystore)
+                storePassword System.getenv('QWACKY_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('QWACKY_KEY_ALIAS')
+                keyPassword System.getenv('QWACKY_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (qwackyKeystore) signingConfig signingConfigs.qwacky
+        }
         release {
+            if (qwackyKeystore) signingConfig signingConfigs.qwacky
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
