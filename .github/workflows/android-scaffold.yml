@@ -4,6 +4,9 @@ name: Android scaffold
 # then commit both to the branch it ran on. Runs in CI so nothing heavy runs on a developer laptop.
 on:
   workflow_dispatch:
+  push:
+    branches: [android]
+    paths: ['.github/workflows/android-scaffold.yml']
 
 permissions:
   contents: write
@@ -13,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
