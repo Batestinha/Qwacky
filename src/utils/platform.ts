@@ -15,3 +15,6 @@ export const contextMenusUnsupportedOnPlatform =
   !contextMenusIsOptional &&
   typeof api.contextMenus === 'undefined' &&
   typeof api.menus === 'undefined'
+
+// True inside the Android app (Capacitor build), where src/android/boot.ts installs the chrome.* shim.
+export const isAndroidApp = (globalThis as any).__QWACKY_ANDROID__ === true

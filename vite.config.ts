@@ -21,6 +21,25 @@ const iifeContentScript = () => {
   }
 }
 
+const ANDROID_ENTRY = '/src/android/main.tsx'
+
+// Android (Capacitor) build: the popup page only, booted through the chrome.* shim.
+const androidApp = () => {
+  return {
+    name: 'android-app',
+    transformIndexHtml: (html: string) => html.replace('/src/index.tsx', ANDROID_ENTRY),
+    writeBundle: () => {
+      const outDir = 'dist_android'
+      mkdirSync(`${outDir}/assets/icons`, { recursive: true })
+      ;['16', '32', '48', '128'].forEach(size => {
+        copyFileSync(`assets/icons/qwacky-${size}.png`, `${outDir}/assets/icons/qwacky-${size}.png`)
+      })
+      copyFileSync('assets/icons/qwacky-logo-256.png', `${outDir}/assets/icons/qwacky-logo-256.png`)
+      copyFileSync('CHANGELOG.md', `${outDir}/CHANGELOG.md`)
+    }
+  }
+}
+
 const copyManifest = () => {
   return {
     name: 'copy-manifest',
@@ -54,6 +73,30 @@ const copyManifest = () => {
 }
 
 export default defineConfig(({ mode }) => {
+  if (mode === 'android') {
+    return {
+      plugins: [react(), androidApp()],
+      define: {
+        __APP_VERSION__: JSON.stringify(pkg.version),
+        'process.env.BROWSER': JSON.stringify('android')
+      },
+      build: {
+        outDir: 'dist_android',
+        target: 'es2020',
+        sourcemap: false,
+        emptyOutDir: true,
+        rollupOptions: {
+          input: { popup: resolve(__dirname, 'index.html') }
+        }
+      },
+      resolve: {
+        alias: {
+          '@': resolve(__dirname, 'src')
+        }
+      }
+    }
+  }
+
   process.env.BROWSER = mode === 'firefox' ? 'firefox' : 'chrome'
   const outDir = process.env.BROWSER === 'firefox' ? 'dist_firefox' : 'dist_chrome'
 

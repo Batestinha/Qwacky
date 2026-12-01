@@ -21,3 +21,7 @@ store-cards/
 
 # Claude Code
 .claude/
+dist_android
+android/app/release
+*.keystore
+*.jks

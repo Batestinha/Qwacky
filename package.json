@@ -9,6 +9,14 @@
   },
   "type": "module",
   "dependencies": {
+    "@capacitor/android": "8.3.5",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/clipboard": "8.0.1",
+    "@capacitor/core": "8.3.5",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/preferences": "8.0.1",
+    "@capacitor/share": "8.0.3",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-icons": "^4.8.0",
@@ -17,15 +25,17 @@
     "webextension-polyfill": "^0.12.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.3.5",
     "@types/chrome": "^0.0.228",
     "@types/node": "^18.15.0",
     "@types/react": "^18.0.28",
     "@types/react-dom": "^18.0.11",
     "@types/styled-components": "^5.1.26",
     "@vitejs/plugin-react": "^4.3.4",
+    "archiver": "^7.0.1",
     "typescript": "^4.9.5",
     "vite": "^6.2.2",
-    "archiver": "^7.0.1"
+    "vitest": "3.2.7"
   },
   "scripts": {
     "predev": "node scripts/update-version.js",
@@ -41,6 +51,10 @@
     "update-version": "node scripts/update-version.js",
     "package:chrome": "RELEASE=true npm run build && node scripts/package.js chrome",
     "package:firefox": "RELEASE=true npm run build:firefox && node scripts/package.js firefox",
-    "package": "npm run package:chrome && npm run package:firefox"
+    "package": "npm run package:chrome && npm run package:firefox",
+    "prebuild:android": "node scripts/update-version.js",
+    "build:android": "tsc && vite build --mode android",
+    "cap:sync": "cap sync android",
+    "test": "vitest run"
   }
 }

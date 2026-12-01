@@ -1,0 +1,74 @@
+name: Android
+
+on:
+  push:
+    branches: [android]
+  pull_request:
+    branches: [android]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit --noUnusedLocals --noUnusedParameters -p .
+      - run: npx vitest run
+      - name: Extension builds still work
+        run: npm run build && npm run build:firefox
+
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check for android/
+        id: scaffold
+        run: |
+          if [ -f android/gradlew ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::android/ not generated yet; run the 'Android scaffold' workflow"; fi
+      - uses: actions/setup-node@v7
+        if: steps.scaffold.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        if: steps.scaffold.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - if: steps.scaffold.outputs.present == 'true'
+        run: npm ci
+      - if: steps.scaffold.outputs.present == 'true'
+        run: npm run build:android
+      - if: steps.scaffold.outputs.present == 'true'
+        run: npx cap sync android
+      - name: Debug APK
+        if: steps.scaffold.outputs.present == 'true'
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Release APK (signed)
+        if: steps.scaffold.outputs.present == 'true' && env.HAS_KEYSTORE == 'true'
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          QWACKY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          QWACKY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          QWACKY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          QWACKY_KEYSTORE="$RUNNER_TEMP/release.jks" ./gradlew --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@v4
+        if: steps.scaffold.outputs.present == 'true'
+        with:
+          name: qwacky-android-apk
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

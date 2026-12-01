@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.batestinha.qwacky",
+  "appName": "Qwacky Android",
+  "webDir": "dist_android",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}

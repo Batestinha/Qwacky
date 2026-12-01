@@ -3,6 +3,8 @@ import { MdFileUpload, MdArrowBack, MdDescription, MdSecurity, MdDownload, MdSyn
 import { DuckService } from "../services/DuckService";
 import { StorageService } from "../services/StorageService";
 import { syncService, SyncOptions } from "../services/SyncService";
+import { isAndroidApp } from "../utils/platform";
+import { FirefoxSyncCard } from "../android/FirefoxSyncCard";
 import { useTheme } from "styled-components";
 import { ImportAddressesResult } from "../services/ImportExportService";
 import { usePermissions, PERMISSIONS, ALL_PERMISSIONS } from "../context/PermissionContext";
@@ -678,8 +680,10 @@ export const Settings = ({ onBack }: SettingsProps) => {
             <SyncToggleSlider />
           </SyncToggleSwitch>
           Sync across devices
-          <InfoHint label="About sync">Uses your browser's own sync, through your {isFirefox ? 'Mozilla' : 'Google'} account. Qwacky has no server. Choose below what is included.</InfoHint>
+          <InfoHint label="About sync">{isAndroidApp ? 'Uses Firefox Sync, through your Mozilla account. Qwacky has no server. Choose below what is included.' : <>Uses your browser's own sync, through your {isFirefox ? 'Mozilla' : 'Google'} account. Qwacky has no server. Choose below what is included.</>}</InfoHint>
         </SyncOptionRow>
+
+        {isAndroidApp && <FirefoxSyncCard />}
 
         {syncOptions.enabled && (
           <>
@@ -751,7 +755,7 @@ export const Settings = ({ onBack }: SettingsProps) => {
               </SyncOptionRow>
               {syncOptions.session && (
                 <div style={{ marginLeft: '56px', marginTop: '4px', fontSize: '12px', color: theme.primaryText }}>
-                  {isFirefox
+                  {isFirefox || isAndroidApp
                     ? 'Session data includes your access tokens. They are encrypted by Firefox during sync but stored in your Mozilla account.'
                     : 'Session data includes your access tokens. They are encrypted by Chrome during sync but stored in your Google account.'}
                 </div>

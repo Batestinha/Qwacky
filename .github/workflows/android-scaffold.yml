@@ -1,0 +1,32 @@
+name: Android scaffold
+
+# One-off: resolve the lockfile for the Android dependencies and generate the Capacitor android/ project,
+# then commit both to the branch it ran on. Runs in CI so nothing heavy runs on a developer laptop.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx vite build --mode android
+      - name: Generate android/
+        run: |
+          if [ -d android ]; then echo "android/ already exists"; exit 0; fi
+          npx cap add android
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json android
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -m "chore(android): generate lockfile and Capacitor android project"
+          git push
