@@ -58,7 +58,9 @@ export interface BridgeDeps {
 }
 
 const ACCOUNT_KEY = 'fxsync.account'
-const META_KEY = 'fxsync.engine'
+const META_KEY = 'fxsync.engine.extension-storage'
+// Builds before 2026-12-02 synced with the wrong collection and kept their sync state here.
+const OLD_META_KEY = 'fxsync.engine'
 const LAST_SYNC_KEY = 'fxsync.lastSync'
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
@@ -103,6 +105,11 @@ export class FirefoxSyncBridge {
       } catch {
         this.account = null
       }
+    }
+    if (this.account && (await this.deps.plain.get(OLD_META_KEY))) {
+      // Treat everything here as a local change so it is merged with the real collection, not replaced by it.
+      await this.deps.mirror.markAllDirty()
+      await this.deps.plain.remove(OLD_META_KEY)
     }
     const last = Number(await this.deps.plain.get(LAST_SYNC_KEY)) || null
     this.update({ phase: this.account ? 'ready' : 'signed-out', email: this.account?.email, lastSync: last })

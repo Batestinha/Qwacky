@@ -1,4 +1,4 @@
-// Two-way sync of one extension's storage.sync area with Firefox Sync's "storage-sync2" collection.
+// Two-way sync of one extension's storage.sync area with Firefox Sync's "extension-storage" collection.
 //
 // Firefox desktop stores each extension's whole storage.sync area as ONE encrypted record:
 //   { id: <random guid>, extId: "<extension id>", data: "<JSON object of every key>" }
@@ -8,7 +8,8 @@ import { randomBytes, toBase64Url } from './bytes'
 import { Bso, CollectionKeys, decryptBso, encryptCleartext, keyForCollection } from './syncStorage'
 import { EncryptedPayload } from './crypto'
 
-export const STORAGE_SYNC_COLLECTION = 'storage-sync2'
+// The collection desktop Firefox really uses (its sync log: GET .../storage/extension-storage).
+export const STORAGE_SYNC_COLLECTION = 'extension-storage'
 
 export type StorageMap = Record<string, unknown>
 

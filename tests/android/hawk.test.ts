@@ -27,7 +27,7 @@ describe('Hawk', () => {
     const body = JSON.stringify({ id: 'x', payload: '{"ciphertext":"a/b+c=="}' })
     const header = await hawkHeader({
       method: 'PUT',
-      url: 'https://sync-1-us-west1-g.sync.services.mozilla.com/1.5/123/storage/storage-sync2/x',
+      url: 'https://sync-1-us-west1-g.sync.services.mozilla.com/1.5/123/storage/extension-storage/x',
       credentials,
       body,
       contentType: 'application/json; charset=utf-8',
@@ -35,7 +35,7 @@ describe('Hawk', () => {
       nonce: 'abc123',
     })
     const hash = createHash('sha256').update(`hawk.1.payload\napplication/json\n${body}\n`).digest('base64')
-    const normalized = ['hawk.1.header', '1700000000', 'abc123', 'PUT', '/1.5/123/storage/storage-sync2/x', 'sync-1-us-west1-g.sync.services.mozilla.com', '443', hash, ''].join('\n') + '\n'
+    const normalized = ['hawk.1.header', '1700000000', 'abc123', 'PUT', '/1.5/123/storage/extension-storage/x', 'sync-1-us-west1-g.sync.services.mozilla.com', '443', hash, ''].join('\n') + '\n'
     const mac = createHmac('sha256', Buffer.from(credentials.key)).update(normalized).digest('base64')
     expect(header).toBe(`Hawk id="dh37fgj492je", ts="1700000000", nonce="abc123", hash="${hash}", mac="${mac}"`)
   })

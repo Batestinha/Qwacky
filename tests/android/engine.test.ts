@@ -70,7 +70,7 @@ const setup = async (server = new FakeServer()) => {
   return { server, mirror, engine, merge, meta: () => meta }
 }
 
-describe('storage-sync2 engine', () => {
+describe('extension-storage engine', () => {
   it('creates the extension record from local data on first sync', async () => {
     const { server, mirror, engine } = await setup()
     await mirror.set({ addresses_bob: '[]', lastSyncTime: 5 })
@@ -163,7 +163,7 @@ describe('storage-sync2 engine', () => {
     expect(merge).toHaveBeenCalledWith('addresses_bob', 'P', 'D')
   })
 
-  it('uses the record collection name storage-sync2', () => {
-    expect(STORAGE_SYNC_COLLECTION).toBe('storage-sync2')
+  it('uses the collection desktop Firefox uses', () => {
+    expect(STORAGE_SYNC_COLLECTION).toBe('extension-storage')
   })
 })
