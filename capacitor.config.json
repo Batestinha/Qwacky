@@ -10,5 +10,9 @@
       "enabled": false
     }
   },
-  "loggingBehavior": "none"
+  "loggingBehavior": "none",
+  "server": {
+    "hostname": "batestinha.github.io",
+    "androidScheme": "https"
+  }
 }
