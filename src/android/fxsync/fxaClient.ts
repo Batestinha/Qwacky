@@ -22,6 +22,7 @@ export const OLDSYNC_SCOPE = 'https://identity.mozilla.com/apps/oldsync'
 
 export const FXA_ERRNO = {
   INCORRECT_EMAIL_CASE: 120,
+  SECONDARY_EMAIL: 142,
   INCORRECT_PASSWORD: 103,
   UNKNOWN_ACCOUNT: 102,
   INVALID_TOKEN: 110,
@@ -67,6 +68,7 @@ const describeFxaError = (status: number, json: any): string => {
   const errno = json?.errno
   if (errno === FXA_ERRNO.INCORRECT_PASSWORD) return 'Incorrect password.'
   if (errno === FXA_ERRNO.UNKNOWN_ACCOUNT) return 'No Mozilla account with that email.'
+  if (errno === FXA_ERRNO.SECONDARY_EMAIL) return "That is not your Mozilla account's primary email. Sign in with the primary one."
   if (errno === FXA_ERRNO.THROTTLED) {
     const after = typeof json?.retryAfterLocalized === 'string' ? ` Try again ${json.retryAfterLocalized}.` : ''
     return `Too many attempts.${after}`
@@ -141,8 +143,11 @@ export class FxaClient {
       const stretchedPW = await quickStretchPassword(stretchEmail, password)
       const authPW = toHex(await authPWFromStretched(stretchedPW))
       const result = await this.send('POST', '/account/login?keys=true', {
-        email: stretchEmail,
+        email,
         authPW,
+        // Retry after errno 120: the password is salted with the signup email, while the account is
+        // identified by the current primary email. Without this field the server answers errno 142.
+        ...(stretchEmail !== email ? { originalLoginEmail: email } : {}),
         reason: 'signin',
         // Ask for a 6-digit code rather than a link: easier to confirm on a phone.
         ...(askForCode ? { verificationMethod: 'email-otp' } : {}),
@@ -168,7 +173,7 @@ export class FxaClient {
         else if (method === 'email-captcha') throw new Error('Mozilla asked for an email captcha. Open the email from Mozilla first, then try again.')
         else verification = 'email-code'
       }
-      return { email: stretchEmail, uid: String(json.uid || ''), sessionToken: json.sessionToken, keyFetchToken: json.keyFetchToken, stretchedPW, verification }
+      return { email, uid: String(json.uid || ''), sessionToken: json.sessionToken, keyFetchToken: json.keyFetchToken, stretchedPW, verification }
     }
     throw new Error('Mozilla account login failed.')
   }

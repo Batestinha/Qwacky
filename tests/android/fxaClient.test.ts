@@ -43,17 +43,30 @@ describe('FxaClient against a fake auth server', () => {
     expect(toHex(kB)).toBe(KB)
   })
 
-  it('retries with the server-provided email case (errno 120)', async () => {
-    const emails: string[] = []
+  it('retries with the signup email as salt when the primary email differs (errno 120)', async () => {
+    const PRIMARY = 'new-primary@example.org'
+    const bodies: any[] = []
     const client = new FxaClient(async request => {
       const body = JSON.parse(request.body || '{}')
-      emails.push(body.email)
-      if (body.email !== 'Bob@Example.com') return json(400, { errno: 120, email: 'Bob@Example.com' })
+      bodies.push(body)
+      // Same checks as fxa-auth-server: checkEmailAddress, then the password.
+      if ((body.originalLoginEmail || body.email) !== PRIMARY) return json(400, { errno: 142, message: 'Sign in with this email type is not currently supported' })
+      if (body.authPW !== AUTH_PW) return json(400, body.originalLoginEmail ? { errno: 103 } : { errno: 120, email: EMAIL })
       return json(200, { uid: 'u', sessionToken: 'aa', keyFetchToken: 'bb', verified: true })
     }, { authUrl: 'https://auth.example/v1' })
-    const login = await client.login('bob@example.com', 'pw')
-    expect(emails).toEqual(['bob@example.com', 'Bob@Example.com'])
+    const login = await client.login(PRIMARY, PASSWORD)
+    expect(bodies.map(b => [b.email, b.originalLoginEmail])).toEqual([[PRIMARY, undefined], [PRIMARY, PRIMARY]])
+    expect(login.email).toBe(PRIMARY)
     expect(login.verification).toBe('none')
+
+    bodies.length = 0
+    await expect(client.login(PRIMARY, 'wrong')).rejects.toThrow('Incorrect password.')
+    expect(bodies).toHaveLength(2)
+  })
+
+  it('explains a secondary email (errno 142)', async () => {
+    const client = new FxaClient(async () => json(400, { errno: 142 }), { authUrl: 'https://a/v1' })
+    await expect(client.login('x@y.z', 'pw')).rejects.toThrow(/primary email/)
   })
 
   it('maps verification methods', async () => {
