@@ -271,7 +271,12 @@ export class FirefoxSyncBridge {
   private async ensureSession(): Promise<SessionCache> {
     const account = this.account
     if (!account) throw new Error('Not signed in')
-    if (this.session && this.session.node.expiresAt - 60_000 > Date.now()) return this.session
+    if (this.session && this.session.node.expiresAt - 60_000 > Date.now()) {
+      // The storage token outlives a "Sign out" in Mozilla's settings, so ask before reusing it.
+      // A removed device gets 401 errno 110 here, which signs the app out.
+      await this.fxa.sessionStatus(account.sessionToken)
+      return this.session
+    }
     const kB = fromHex(account.kB)
     const { accessToken } = await this.fxa.oauthToken(account.sessionToken)
     const keyId = await syncKeyId(kB, await this.fxa.keyRotationTimestamp(account.sessionToken))
