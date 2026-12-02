@@ -3,7 +3,12 @@ apply plugin: 'com.android.application'
 // Version comes from package.json (same as the extensions).
 def qwackyVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version as String
 def qwackyVersionParts = qwackyVersion.tokenize('.').collect { it as int } + [0, 0, 0]
-def qwackyVersionCode = qwackyVersionParts[0] * 10000 + qwackyVersionParts[1] * 100 + qwackyVersionParts[2]
+// Android only installs an update whose versionCode is not lower, so each CI run gets its own number:
+// 3.1.0 in run 42 is 3 01 00 0042 = 301000042, named 3.1.0-android.42. A newer upstream version always ranks higher.
+// The run number restarts if .github/workflows/android.yml is renamed; add an offset here if that ever happens.
+def qwackyBuild = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+if (qwackyBuild > 9999) throw new GradleException("CI run number ${qwackyBuild} no longer fits in the versionCode")
+def qwackyVersionCode = (qwackyVersionParts[0] * 10000 + qwackyVersionParts[1] * 100 + qwackyVersionParts[2]) * 10000 + qwackyBuild
 
 // One signing key for every build type, so a new build installs over the previous one without losing data.
 // CI passes it in through environment variables (see .github/workflows/android.yml).
@@ -17,7 +22,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode qwackyVersionCode
-        versionName "${qwackyVersion}-android"
+        versionName "${qwackyVersion}-android.${qwackyBuild}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
