@@ -52,7 +52,7 @@ export interface BridgeDeps {
   mirror: SyncMirror & { hasDirty(): boolean }
   extId: string
   merge: KeyMerger
-  deviceName: string
+  deviceName: () => Promise<string>
   userAgent?: string
   debounceMs?: number
 }
@@ -192,7 +192,7 @@ export class FirefoxSyncBridge {
     pending.stretchedPW.fill(0)
     let deviceId: string | null = null
     try {
-      deviceId = await this.fxa.registerDevice(pending.sessionToken, this.deps.deviceName)
+      deviceId = await this.fxa.registerDevice(pending.sessionToken, await this.deps.deviceName())
     } catch (error) {
       console.warn('Device registration failed (non-fatal):', message(error))
     }

@@ -51,6 +51,13 @@ public class SecretStorePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void deviceModel(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("model", android.os.Build.MODEL);
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void get(PluginCall call) {
         String name = call.getString("key");
         JSObject result = new JSObject();
